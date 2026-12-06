@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Uang Kas Mahasiswa</title>
+    <!-- Bootstrap 5 CSS via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts: Plus Jakarta Sans & IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container py-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-0">Catatan Uang Kas Mahasiswa</h3>
+                <small class="text-muted">Sistem Pencatatan Iuran & Pengeluaran Kelas</small>
+            </div>
+            <div class="no-print d-flex gap-2">
+                <!-- <button class="btn btn-outline-secondary btn-sm" onclick="exportJSON()">Export JSON</button>
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                    Import JSON <input type="file" id="importFile" accept=".json" hidden onchange="importJSON(event)">
+                </label> -->
+                <button class="btn btn-dark btn-sm" onclick="window.print()">Cetak Laporan</button>
+            </div>
+        </div>
+
+        <!-- Ringkasan Saldo -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card p-3 border-start border-success border-4">
+                    <span class="text-muted small">Total Uang Masuk</span>
+                    <h4 class="fw-bold text-success mb-0" id="totalMasuk">Rp 0</h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-3 border-start border-danger border-4">
+                    <span class="text-muted small">Total Uang Keluar</span>
+                    <h4 class="fw-bold text-danger mb-0" id="totalKeluar">Rp 0</h4>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-3 border-start border-primary border-4">
+                    <span class="text-muted small">Saldo Kas Saat Ini</span>
+                    <h4 class="fw-bold text-primary mb-0" id="saldoAkhir">Rp 0</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Form Input Transaksi -->
+            <div class="col-lg-4 no-print">
+                <div class="card p-4">
+                    <h5 class="fw-bold mb-3" id="formTitle">Tambah Transaksi Kas</h5>
+                    <form id="kasForm">
+                        <input type="hidden" id="editId">
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Jenis Transaksi</label>
+                            <select class="form-select" id="jenis" required onchange="toggleMahasiswaField()">
+                                <option value="masuk">Uang Masuk (Iuran Mahasiswa)</option>
+                                <option value="keluar">Uang Keluar (Pengeluaran Kas)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="mahasiswaGroup">
+                            <label class="form-label small fw-semibold">Nama Mahasiswa</label>
+                            <input type="text" class="form-control" id="namaMahasiswa"
+                                placeholder="Masukkan nama mahasiswa">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tanggal Bayar</label>
+                            <input type="date" class="form-control" id="tanggal" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nominal (Rp)</label>
+                            <input type="number" class="form-control" id="nominal" min="500" step="500"
+                                placeholder="Masukkan nominalnya" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Keterangan</label>
+                            <input type="text" class="form-control" id="keterangan"
+                                placeholder="Contoh: Iuran kas bulanan / Pengeluaran" required>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary" id="btnSubmit">Simpan Transaksi</button>
+                            <button type="button" class="btn btn-light d-none" id="btnCancel"
+                                onclick="resetForm()">Batal Edit</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tabel Riwayat Transaksi -->
+            <div class="col-lg-8">
+                <div class="card p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="fw-bold mb-0">Riwayat Transaksi</h5>
+                        <div class="d-flex gap-2 no-print">
+                            <input type="text" class="form-control form-control-sm" id="filterNama"
+                                placeholder="Cari nama / keterangan..." onkeyup="renderTable()">
+                            <select class="form-select form-select-sm" id="filterBulan" onchange="renderTable()">
+                                <option value="">Semua Bulan</option>
+                                <option value="Januari">Januari</option>
+                                <option value="Februari">Februari</option>
+                                <option value="Maret">Maret</option>
+                                <option value="April">April</option>
+                                <option value="Mei">Mei</option>
+                                <option value="Juni">Juni</option>
+                                <option value="Juli">Juli</option>
+                                <option value="Agustus">Agustus</option>
+                                <option value="September">September</option>
+                                <option value="Oktober">Oktober</option>
+                                <option value="November">November</option>
+                                <option value="Desember">Desember</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Bulan</th>
+                                    <th>Nama / Keterangan</th>
+                                    <th>Jenis</th>
+                                    <th class="text-end">Nominal</th>
+                                    <th class="text-center no-print">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelKas"></tbody>
+                        </table>
+                    </div>
+                    <!-- <div class="text-end mt-2 no-print">
+                        <button class="btn btn-link text-danger btn-sm text-decoration-none"
+                            onclick="resetDemoData()">Reset ke Data Contoh</button>
+                    </div> -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'aplikasi_kas_mahasiswa_v1';
+
+        // Data contoh awal agar saat demo langsung terisi
+        const defaultData = [
+            { id: 1, jenis: 'masuk', namaMahasiswa: 'Rizky Pratama', bulan: 'Desember', tanggal: '2026-12-01', nominal: 25000, keterangan: 'Iuran Kas Bulanan' },
+            { id: 2, jenis: 'masuk', namaMahasiswa: 'Siti Nurhaliza', bulan: 'Desember', tanggal: '2026-12-02', nominal: 25000, keterangan: 'Iuran Kas Bulanan' },
+            { id: 3, jenis: 'masuk', namaMahasiswa: 'Dimas Saputra', bulan: 'Desember', tanggal: '2026-12-03', nominal: 25000, keterangan: 'Iuran Kas Bulanan' },
+            { id: 4, jenis: 'keluar', namaMahasiswa: '-', bulan: 'Desember', tanggal: '2026-12-05', nominal: 15000, keterangan: 'Fotokopi modul & spidol kelas' }
+        ];
+
+        // Set tanggal hari ini secara default pada form
+        document.getElementById('tanggal').valueAsDate = new Date();
+
+        function getData() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
+                return defaultData;
+            }
+            return JSON.parse(raw);
+        }
+
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            renderTable();
+        }
+
+        function formatRupiah(angka) {
+            return 'Rp ' + Number(angka).toLocaleString('id-ID');
+        }
+
+        function toggleMahasiswaField() {
+            const jenis = document.getElementById('jenis').value;
+            const group = document.getElementById('mahasiswaGroup');
+            const input = document.getElementById('namaMahasiswa');
+            if (jenis === 'keluar') {
+                group.classList.add('d-none');
+                input.value = '-';
+            } else {
+                group.classList.remove('d-none');
+                if (input.value === '-') input.value = '';
+            }
+        }
+
+        const NAMA_BULAN = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+
+        function getBulanDariTanggal(tanggal) {
+            if (!tanggal) return '';
+            const [, bulanIdx] = tanggal.split('-');
+            return NAMA_BULAN[parseInt(bulanIdx, 10) - 1] || '';
+        }
+
+        // Simpan atau Update Transaksi
+        document.getElementById('kasForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const data = getData();
+            const editId = document.getElementById('editId').value;
+            const jenis = document.getElementById('jenis').value;
+            const namaMahasiswa = jenis === 'masuk' ? (document.getElementById('namaMahasiswa').value.trim() || 'Tanpa Nama') : '-';
+            const tanggal = document.getElementById('tanggal').value;
+            const bulan = getBulanDariTanggal(tanggal);
+            const nominal = parseInt(document.getElementById('nominal').value);
+            const keterangan = document.getElementById('keterangan').value.trim();
+
+            if (editId) {
+                const index = data.findIndex(item => item.id == editId);
+                if (index !== -1) {
+                    data[index] = { id: Number(editId), jenis, namaMahasiswa, bulan, tanggal, nominal, keterangan };
+                }
+            } else {
+                data.unshift({
+                    id: Date.now(),
+                    jenis,
+                    namaMahasiswa,
+                    bulan,
+                    tanggal,
+                    nominal,
+                    keterangan
+                });
+            }
+
+            saveData(data);
+            resetForm();
+        });
+
+        function editData(id) {
+            const data = getData();
+            const item = data.find(d => d.id === id);
+            if (!item) return;
+
+            document.getElementById('editId').value = item.id;
+            document.getElementById('jenis').value = item.jenis;
+            toggleMahasiswaField();
+            document.getElementById('namaMahasiswa').value = item.namaMahasiswa;
+            document.getElementById('tanggal').value = item.tanggal;
+            document.getElementById('nominal').value = item.nominal;
+            document.getElementById('keterangan').value = item.keterangan;
+
+            document.getElementById('formTitle').innerText = 'Edit Transaksi Kas';
+            document.getElementById('btnSubmit').innerText = 'Update Transaksi';
+            document.getElementById('btnCancel').classList.remove('d-none');
+        }
+
+        function hapusData(id) {
+            if (!confirm('Yakin ingin menghapus catatan transaksi ini?')) return;
+            const data = getData().filter(item => item.id !== id);
+            saveData(data);
+        }
+
+        function resetForm() {
+            document.getElementById('kasForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('tanggal').valueAsDate = new Date();
+            toggleMahasiswaField();
+            document.getElementById('formTitle').innerText = 'Tambah Transaksi Kas';
+            document.getElementById('btnSubmit').innerText = 'Simpan Transaksi';
+            document.getElementById('btnCancel').classList.add('d-none');
+        }
+
+        function renderTable() {
+            const data = getData();
+            const keyword = document.getElementById('filterNama').value.toLowerCase();
+            const filterBulan = document.getElementById('filterBulan').value;
+
+            let totalMasuk = 0;
+            let totalKeluar = 0;
+
+            data.forEach(item => {
+                if (item.jenis === 'masuk') totalMasuk += item.nominal;
+                else totalKeluar += item.nominal;
+            });
+
+            document.getElementById('totalMasuk').innerText = formatRupiah(totalMasuk);
+            document.getElementById('totalKeluar').innerText = formatRupiah(totalKeluar);
+            document.getElementById('saldoAkhir').innerText = formatRupiah(totalMasuk - totalKeluar);
+
+            const filtered = data.filter(item => {
+                const matchKeyword = item.namaMahasiswa.toLowerCase().includes(keyword) || item.keterangan.toLowerCase().includes(keyword);
+                const matchBulan = filterBulan === '' || item.bulan === filterBulan;
+                return matchKeyword && matchBulan;
+            });
+
+            const tbody = document.getElementById('tabelKas');
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data transaksi yang sesuai.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const badge = item.jenis === 'masuk'
+                    ? '<span class="badge bg-success-subtle text-success">Masuk</span>'
+                    : '<span class="badge bg-danger-subtle text-danger">Keluar</span>';
+
+                const judulBaris = item.jenis === 'masuk'
+                    ? `<div class="fw-semibold">${item.namaMahasiswa}</div><small class="text-muted">${item.keterangan}</small>`
+                    : `<div class="fw-semibold text-danger">Pengeluaran Kas</div><small class="text-muted">${item.keterangan}</small>`;
+
+                tbody.innerHTML += `
+        <tr>
+          <td class="small">${item.tanggal}</td>
+          <td><span class="badge bg-light text-dark border">${item.bulan}</span></td>
+          <td>${judulBaris}</td>
+          <td>${badge}</td>
+          <td class="text-end fw-semibold ${item.jenis === 'masuk' ? 'text-success' : 'text-danger'}">
+            ${item.jenis === 'masuk' ? '+' : '-'} ${formatRupiah(item.nominal)}
+          </td>
+          <td class="text-center no-print">
+            <button class="btn btn-sm btn-outline-warning me-1" onclick="editData(${item.id})">Edit</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="hapusData(${item.id})">Hapus</button>
+          </td>
+        </tr>
+      `;
+            });
+        }
+
+        function exportJSON() {
+            const data = JSON.stringify(getData(), null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'backup_kas_mahasiswa.json';
+            a.click();
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed)) {
+                        saveData(parsed);
+                        alert('Data kas berhasil diimpor!');
+                    } else {
+                        alert('Format file JSON tidak valid.');
+                    }
+                } catch (err) {
+                    alert('Gagal membaca file JSON.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Render awal saat halaman dibuka
+        renderTable();
+    </script>
+</body>
+
+</html>
