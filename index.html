@@ -155,7 +155,8 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'aplikasi_kas_mahasiswa_v1';
+        const STORAGE_KEY = 'aplikasi_kas_mahasiswa_data';
+        const VERSION_KEY = 'aplikasi_kas_mahasiswa_hash';
 
         // Data contoh awal agar saat demo langsung terisi
         const defaultData = [
@@ -167,10 +168,13 @@
         document.getElementById('tanggal').valueAsDate = new Date();
 
         function getData() {
+            const currentHash = JSON.stringify(defaultData);
+            const savedHash = localStorage.getItem(VERSION_KEY);
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
-                return defaultData;
+            if (!raw || savedHash !== currentHash) {
+                localStorage.setItem(STORAGE_KEY, currentHash);
+                localStorage.setItem(VERSION_KEY, currentHash);
+                return JSON.parse(currentHash);
             }
             return JSON.parse(raw);
         }
